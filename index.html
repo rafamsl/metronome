@@ -186,8 +186,8 @@
       artist: "Two Door Cinema Club",
       bpm: 139,
       sig: "4/4",
-      div: "8ths",
-      note: "Chorus and intro groove: closed/pedal hat on the beats, open on the &s. Verse: hat only on the &s — the click's off-beat is the hat. Pre-intro and the first 8 bars of verse 1 are kit out. Bridge: toms only."
+      div: "quarters",
+      note: "Chorus and intro groove: closed/pedal hat on the beats, open on the &s. Verse: hat only on the &s. Pre-intro and the first 8 bars of verse 1 are kit out. Bridge: toms only. Default click is quarters; switch to 8ths to hear the &s."
     },
     {
       id: "song-vhdbns",
@@ -195,8 +195,8 @@
       artist: "Portugal. The Man",
       bpm: 158,
       sig: "4/4",
-      div: "8ths",
-      note: "Intro and verse: hat 8ths. Chorus: ride 8ths, no hat. Bridge: kick only. Default is 8ths (that's 316 clicks/min); switch to quarters if that's too busy."
+      div: "quarters",
+      note: "Intro and verse: hat 8ths. Chorus: ride 8ths, no hat. Bridge: kick only. Default click is quarters; switch to 8ths to match the hat."
     },
     {
       id: "song-loebhl",
@@ -231,8 +231,8 @@
       artist: "Norah Jones",
       bpm: 92,
       sig: "4/4",
-      div: "8ths",
-      note: "No sheet in the Band folder — this click is an assumption. The part is usually brushes with a swung / shuffle 8th feel (recording sits near 88; you asked for 92). This metronome has no swing, so the click is straight 8ths. You can switch to quarters if you just want 2 and 4."
+      div: "quarters",
+      note: "No sheet in the Band folder — this click is an assumption. The part is usually brushes with a swung / shuffle 8th feel (recording sits near 88; you asked for 92). This metronome has no swing. Default click is quarters; switch to 8ths for a straight 8th click."
     },
     {
       id: "song-stutik",
@@ -240,8 +240,8 @@
       artist: "Gotye",
       bpm: 129,
       sig: "4/4",
-      div: "8ths",
-      note: "From the sheet (♩=129). There is no hi-hat: intro and verse 1 are kick only; snare enters on the first break. The shaker (the timekeeper) plays 16ths in verse 2, chorus, post-chorus and outro. Default click is 8ths; switch to 16ths to match the shaker."
+      div: "quarters",
+      note: "From the sheet (♩=129). There is no hi-hat: intro and verse 1 are kick only; snare enters on the first break. The shaker (the timekeeper) plays 16ths in verse 2, chorus, post-chorus and outro. Default click is quarters; switch to 8ths, or to 16ths to match the shaker."
     }
   ];
 
@@ -249,6 +249,8 @@
   const LS_VOL = "band-metronome-vol-v1";
   const LS_COUNT = "band-metronome-countin-v1";
   const LS_AUTO83 = "band-metronome-auto83-v1";
+  const LS_PRESET_REV = "band-metronome-preset-rev";
+  const PRESET_REV = 2;
 
   const $ = (id) => document.getElementById(id);
   const songsEl = $("songs");
@@ -295,6 +297,16 @@
     const o = loadOverrides();
     return o[song.id] != null ? o[song.id] : song.bpm;
   }
+
+
+  try {
+    const prev = parseInt(localStorage.getItem(LS_PRESET_REV), 10) || 0;
+    if (prev < PRESET_REV) {
+      // Keep BPM overrides. Drop any stored subdivision so new quarter presets apply.
+      localStorage.removeItem("band-metronome-div-v1");
+      localStorage.setItem(LS_PRESET_REV, String(PRESET_REV));
+    }
+  } catch {}
 
   try {
     const v = parseInt(localStorage.getItem(LS_VOL), 10);
