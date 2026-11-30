@@ -561,9 +561,9 @@
   function goTo(i) {
     const n = SONGS.length;
     songIndex = (i + n) % n;
-    const wasPlaying = playing;
-    if (wasPlaying) stopClick();
+    if (playing) stopClick();
     showSong();
+    startClick();
   }
 
   function applyBaseBpm(v, persist) {
