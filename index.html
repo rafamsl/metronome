@@ -5,284 +5,281 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0b0c10">
 <meta name="apple-mobile-web-app-title" content="Metronome">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05060a">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./favicon.png">
 <title>Drum Metronome</title>
 <style>
   :root {
-    --bg: #0b0c10;
-    --panel: #15171d;
-    --panel-2: #1c1f27;
-    --line: #2a2e38;
-    --text: #f2f3f5;
-    --muted: #9aa0ab;
-    --dim: #6b7180;
+    --bg: #05060a;
+    --text: #f5f6f8;
+    --muted: #8b909c;
+    --line: #242833;
+    --panel: #12141b;
+    --btn: #1a1d26;
+    --btn-hi: #232734;
     --accent: #3ee0a2;
-    --accent-dim: #1a3d32;
-    --warm: #ffb45a;
+    --accent-dim: #163528;
     --danger: #ff6b6b;
-    --hit: #5eead4;
-    radius: 14px;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
+  html { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: inherit; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
     font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    min-height: 100%; }
-  body { padding: 12px 14px calc(18px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
-  h1 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
-    font-weight: 700; margin: 4px 0 12px; }
+    overflow: hidden; overscroll-behavior: none;
+    position: fixed; inset: 0; width: 100%;
+    user-select: none; -webkit-user-select: none;
+  }
+  #app {
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    padding: calc(10px + var(--safe-t)) 0 0 0;
+  }
 
-  .songs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
-  .song { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center;
-    width: 100%; text-align: left; background: var(--panel); border: 2px solid var(--line);
-    color: var(--text); border-radius: 14px; padding: 12px 14px; min-height: 64px;
-    font: inherit; cursor: pointer; }
-  .song:hover { border-color: #3a404c; }
-  .song.on { border-color: var(--accent); background: var(--accent-dim); }
-  .song .t { font-size: 18px; font-weight: 700; line-height: 1.15; }
-  .song .a { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 500; }
-  .song .bpm { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 20px; color: var(--accent); }
-  .song .tag { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-    color: var(--dim); min-width: 48px; text-align: right; }
-  .song.on .tag { color: var(--accent); }
+  .gear {
+    position: absolute; top: calc(6px + var(--safe-t)); right: calc(8px + var(--safe-r));
+    width: 44px; height: 44px; border: 0; background: transparent; color: #9aa0ab;
+    padding: 10px; cursor: pointer; z-index: 5;
+  }
+  .gear svg { display: block; width: 22px; height: 22px; }
+  .gear:active { color: var(--text); }
 
-  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
-    padding: 16px 16px 14px; text-align: center; margin-bottom: 12px; }
-  .beat-num { font-size: clamp(96px, 32vw, 180px); font-weight: 800; line-height: .85;
-    font-variant-numeric: tabular-nums; letter-spacing: -.06em; margin: 4px 0 0;
-    transition: color .04s linear, text-shadow .04s linear; }
-  .beat-num.flash-strong { color: var(--accent); text-shadow: 0 0 28px rgba(62,224,162,.45); }
-  .beat-num.flash-mid { color: #d4fff0; }
-  .beat-num.flash-soft { color: #c5c9d1; }
-  .sub { min-height: 42px; font-size: 36px; font-weight: 700; color: var(--warm); letter-spacing: .08em; }
-  .meta-row { display: flex; justify-content: center; gap: 18px; color: var(--muted);
-    font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; margin-top: 2px; }
-  .pips { display: flex; justify-content: center; gap: 8px; margin: 12px 0 4px; flex-wrap: wrap; }
-  .pip { width: 16px; height: 16px; border-radius: 50%; background: #2c313b; }
-  .pip.on { background: var(--accent); box-shadow: 0 0 10px rgba(62,224,162,.6); }
-  .pip.accent { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .head { text-align: center; padding: 4px 44px 0; flex: 0 0 auto; }
+  .title {
+    margin: 0; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;
+    font-size: clamp(22px, 7.2vw, 38px);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .meta { margin-top: 6px; font-size: 15px; font-weight: 650; color: var(--muted);
+    font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 
-  .note { color: var(--muted); font-size: 14px; line-height: 1.45; text-align: left;
-    padding: 10px 12px; background: var(--panel-2); border-radius: 10px; margin-top: 10px;
-    min-height: 3.2em; }
-  .note b { color: var(--text); font-weight: 650; }
+  .stage {
+    flex: 1 1 auto; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; min-height: 0; position: relative;
+  }
+  .stage.flash { background: radial-gradient(ellipse at center, rgba(62,224,162,0.18) 0%, transparent 62%); }
+  .beat {
+    font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.07em;
+    line-height: 0.85; margin: 0;
+    font-size: min(72vw, 52vh, 440px);
+    color: var(--text);
+    transition: color 40ms linear, text-shadow 40ms linear, transform 40ms linear;
+  }
+  .beat.strong { color: var(--accent); text-shadow: 0 0 48px rgba(62,224,162,0.55); transform: scale(1.04); }
+  .beat.idle { color: #3a3f4a; text-shadow: none; transform: none; }
+  .sub {
+    min-height: 0.7em; font-size: clamp(28px, 8vw, 52px); font-weight: 800;
+    color: #ffb45a; letter-spacing: 0.06em; margin-top: 4px;
+  }
+  .barline { font-size: 13px; font-weight: 650; color: #5c6270; font-variant-numeric: tabular-nums; margin-top: 8px; min-height: 1.2em; }
+  .pips { display: flex; gap: 10px; margin-top: 18px; }
+  .pip { width: 12px; height: 12px; border-radius: 50%; background: #2a2e38; }
+  .pip.on { background: var(--accent); box-shadow: 0 0 10px rgba(62,224,162,0.7); }
+  .pip.one { outline: 2px solid rgba(62,224,162,0.45); outline-offset: 3px; }
 
-  .controls { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
-  .row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-  .lbl { width: 52px; flex: 0 0 52px; font-size: 12px; font-weight: 700; letter-spacing: .06em;
+  .transport {
+    display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 12px;
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    margin: 0 calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l));
+    padding: 12px 0 calc(16px + var(--safe-b));
+  }
+  .transport button {
+    appearance: none; border: 0; border-radius: 22px; cursor: pointer;
+    background: var(--btn); color: var(--text);
+    min-height: 92px; min-width: 0; width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font: inherit;
+  }
+  .transport button:active { background: var(--btn-hi); transform: scale(0.98); }
+  .transport .play { background: var(--accent); color: #052016; }
+  .transport .play.playing { background: var(--btn); color: var(--text); }
+  .transport svg { width: 42px; height: 42px; display: block; }
+  .transport .play svg { width: 48px; height: 48px; }
+
+  .overlay {
+    display: none; position: fixed; inset: 0; z-index: 20;
+    background: rgba(0,0,0,0.62); backdrop-filter: blur(8px);
+    padding: calc(20px + var(--safe-t)) calc(16px + var(--safe-r)) calc(20px + var(--safe-b)) calc(16px + var(--safe-l));
+    align-items: flex-end; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .sheet {
+    width: 100%; max-width: 520px; max-height: 88dvh; overflow: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 22px;
+    padding: 18px 18px 16px; overscroll-behavior: contain;
+  }
+  .sheet h2 { margin: 0 0 14px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+  .lbl { width: 64px; flex: 0 0 64px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
     text-transform: uppercase; color: var(--muted); }
   .bpm-val { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 3.2ch; }
-  button.btn { appearance: none; border: 1px solid var(--line); background: var(--panel-2);
-    color: var(--text); font: inherit; font-weight: 700; border-radius: 12px; cursor: pointer;
-    min-height: 48px; padding: 0 16px; }
-  button.btn:hover { border-color: #4a5160; }
-  button.btn:active { transform: scale(.98); }
-  button.plus { font-size: 24px; width: 48px; padding: 0; flex: 0 0 48px; }
-  input[type=range] { flex: 1; height: 32px; accent-color: var(--accent); }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: var(--btn);
+    color: var(--text); font: inherit; font-weight: 700; border-radius: 12px;
+    cursor: pointer; min-height: 48px; padding: 0 14px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .plus { width: 48px; flex: 0 0 48px; padding: 0; font-size: 24px; }
   .subs { display: flex; gap: 8px; flex: 1; }
   .subs .btn { flex: 1; }
-  .subs .btn.on, .tog.on { background: var(--accent); color: #06281c; border-color: var(--accent); }
-  .tog { flex: 1; }
-  .stop { width: 100%; margin-top: 10px; min-height: 56px; font-size: 18px; letter-spacing: .08em;
-    background: #2a1518; border-color: #5a2a30; color: #ffd0d0; }
-  .stop:hover { border-color: var(--danger); }
+  .btn.on { background: var(--accent); color: #052016; border-color: var(--accent); }
+  input[type=range] { flex: 1; height: 32px; accent-color: var(--accent); }
+  .note { color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 12px; }
+  .note b { color: var(--text); }
+  .close { width: 100%; margin-top: 14px; min-height: 52px; font-size: 16px; }
   .utb { display: none; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .utb.show { display: flex; }
-  .utb .btn { flex: 1; min-width: 120px; }
-  .hint { font-size: 12px; color: var(--dim); margin: 8px 2px 0; text-align: center; }
+  .utb .btn { flex: 1; min-width: 110px; }
 </style>
 </head>
 <body>
-  <h1>Band metronome</h1>
-  <div class="songs" id="songs"></div>
+  <button class="gear" id="gear" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>
+    </svg>
+  </button>
 
-  <div class="stage">
-    <div class="beat-num" id="beatNum">–</div>
-    <div class="sub" id="subBeat"></div>
-    <div class="meta-row">
-      <span id="barLabel">bar —</span>
-      <span id="tempoLabel"></span>
+  <div id="app">
+    <header class="head">
+      <h1 class="title" id="title">—</h1>
+      <div class="meta" id="meta"></div>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="beat idle" id="beatNum">1</div>
+      <div class="sub" id="subBeat"></div>
+      <div class="barline" id="barLabel"></div>
+      <div class="pips" id="pips"></div>
+    </main>
+
+    <div class="transport">
+      <button type="button" id="prev" aria-label="Previous song">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.2v14H6V5zm3.2 7L20 19.2V4.8L9.2 12z"/></svg>
+      </button>
+      <button type="button" class="play" id="play" aria-label="Play">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5L7 4.5z"/></svg>
+      </button>
+      <button type="button" id="next" aria-label="Next song">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2.2v14H16V5zM4 4.8v14.4L14.8 12 4 4.8z"/></svg>
+      </button>
     </div>
-    <div class="pips" id="pips"></div>
-    <div class="note" id="note">Tap a song to start the click.</div>
   </div>
 
-  <div class="controls">
-    <div class="row">
-      <div class="lbl">BPM</div>
-      <div class="bpm-val" id="bpmVal">—</div>
-      <button class="btn plus" id="bpmDown" aria-label="Slower">−</button>
-      <input type="range" id="bpmSlider" min="40" max="220" step="1" value="100">
-      <button class="btn plus" id="bpmUp" aria-label="Faster">+</button>
-    </div>
-    <div class="row">
-      <div class="lbl"></div>
-      <button class="btn" id="bpmReset" style="flex:1">Reset to preset</button>
-    </div>
-    <div class="row">
-      <div class="lbl">Div</div>
-      <div class="subs" id="subs">
-        <button class="btn" data-div="quarters">Quarters</button>
-        <button class="btn" data-div="8ths">8ths</button>
-        <button class="btn" data-div="16ths">16ths</button>
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="sheet" id="sheet">
+      <h2>Settings</h2>
+      <div class="row">
+        <div class="lbl">BPM</div>
+        <div class="bpm-val" id="bpmVal">—</div>
+        <button class="btn plus" id="bpmDown" aria-label="Slower">−</button>
+        <input type="range" id="bpmSlider" min="40" max="220" step="1" value="100">
+        <button class="btn plus" id="bpmUp" aria-label="Faster">+</button>
       </div>
+      <div class="row">
+        <div class="lbl"></div>
+        <button class="btn" id="bpmReset" style="flex:1">Reset to preset</button>
+      </div>
+      <div class="row">
+        <div class="lbl">Div</div>
+        <div class="subs" id="subs">
+          <button class="btn" data-div="quarters" type="button">Quarters</button>
+          <button class="btn" data-div="8ths" type="button">8ths</button>
+          <button class="btn" data-div="16ths" type="button">16ths</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lbl">Sound</div>
+        <button class="btn" id="soundBtn" type="button" style="flex:1">Click off</button>
+      </div>
+      <div class="row">
+        <div class="lbl">Vol</div>
+        <input type="range" id="vol" min="0" max="100" value="80">
+      </div>
+      <div class="row">
+        <div class="lbl">Count</div>
+        <button class="btn" id="countIn" type="button" style="flex:1">Count-in off</button>
+      </div>
+      <div class="utb" id="utb">
+        <button class="btn on" id="auto83" type="button">Auto 83 at bar 33</button>
+        <button class="btn" id="jump83" type="button">Jump to 83</button>
+        <button class="btn" id="jump81" type="button">Back to start</button>
+      </div>
+      <div class="note" id="note"></div>
+      <button class="btn close" id="close" type="button">Close</button>
     </div>
-    <div class="row">
-      <div class="lbl">Vol</div>
-      <input type="range" id="vol" min="0" max="100" value="80">
-    </div>
-    <div class="row">
-      <div class="lbl"></div>
-      <button class="btn tog" id="countIn">Count-in</button>
-    </div>
-    <div class="utb" id="utb">
-      <button class="btn tog on" id="auto83">Auto 83 at bar 33</button>
-      <button class="btn" id="jump83">Jump to 83</button>
-      <button class="btn" id="jump81">Back to 81</button>
-    </div>
-    <button class="btn stop" id="stop">Stop</button>
-    <div class="hint">Tap a song to start · tap it again or space to stop</div>
   </div>
 
 <script>
 (function () {
   const SONGS = [
-    {
-      id: "song-fpcypo",
-      title: "Snowman",
-      artist: "Sia",
-      bpm: 70,
-      sig: "6/8",
-      div: "8ths",
-      note: "BPM is the dotted quarter (70 = 210 eighths/min). Verse and pre-chorus: hat on every 8th. Chorus: ride on 1 and 4, no hat. Intro is 4 bars of kit out."
-    },
-    {
-      id: "song-fpcyzj",
-      title: "Under the Bridge",
-      artist: "RHCP",
-      bpm: 81,
-      altBpm: 83,
-      altBar: 33,
-      sig: "4/4",
-      div: "8ths",
-      note: "Hats in 8ths (chorus: accent on the beats, ghost on the &s, open on the last &). Interlude: ride 8ths, no hat. Score also has a slower opening; this preset follows the Rhythm Writer tempo, with 83 from bar 33."
-    },
-    {
-      id: "song-fpcyzz",
-      title: "She Will Be Loved",
-      artist: "Maroon 5",
-      bpm: 101,
-      sig: "4/4",
-      div: "8ths",
-      note: "Verse, post-chorus and breakdown: hat 8ths. Chorus and bridge: ride 8ths, no hat. Last breakdown pass is silent."
-    },
-    {
-      id: "song-kwntdc",
-      title: "What You Know",
-      artist: "Two Door Cinema Club",
-      bpm: 139,
-      sig: "4/4",
-      div: "quarters",
-      note: "Chorus and intro groove: closed/pedal hat on the beats, open on the &s. Verse: hat only on the &s. Pre-intro and the first 8 bars of verse 1 are kit out. Bridge: toms only. Default click is quarters; switch to 8ths to hear the &s."
-    },
-    {
-      id: "song-vhdbns",
-      title: "Feel It Still",
-      artist: "Portugal. The Man",
-      bpm: 158,
-      sig: "4/4",
-      div: "quarters",
-      note: "Intro and verse: hat 8ths. Chorus: ride 8ths, no hat. Bridge: kick only. Default click is quarters; switch to 8ths to match the hat."
-    },
-    {
-      id: "song-loebhl",
-      title: "Is This Love",
-      artist: "Whitesnake",
-      bpm: 91,
-      sig: "4/4",
-      div: "8ths",
-      note: "Closed hat 8ths in every groove. Push and stop bars drop the hat but keep the same 8th click."
-    },
-    {
-      id: "song-ruwvcp",
-      title: "Plug In Baby",
-      artist: "Muse",
-      bpm: 136,
-      sig: "4/4",
-      div: "quarters",
-      note: "Open hat and crash sit on the quarters. Switch to 8ths for the pre-chorus builds (snare + floor 8ths). First 4 bars and the last 5 are drums out."
-    },
-    {
-      id: "song-tybptc",
-      title: "Every You Every Me",
-      artist: "Placebo",
-      bpm: 133,
-      sig: "4/4",
-      div: "8ths",
-      note: "Verse: closed hat 8ths. Chorus and outro: open hat on the quarters (the 8th click still fits). First 8 bars and a 12-bar stretch in the outro are drums out."
-    },
-    {
-      id: "song-dknwhy",
-      title: "Don't Know Why",
-      artist: "Norah Jones",
-      bpm: 92,
-      sig: "4/4",
-      div: "quarters",
-      note: "No sheet in the Band folder — this click is an assumption. The part is usually brushes with a swung / shuffle 8th feel (recording sits near 88; you asked for 92). This metronome has no swing. Default click is quarters; switch to 8ths for a straight 8th click."
-    },
-    {
-      id: "song-stutik",
-      title: "Somebody That I Used to Know",
-      artist: "Gotye",
-      bpm: 129,
-      sig: "4/4",
-      div: "quarters",
-      note: "From the sheet (♩=129). There is no hi-hat: intro and verse 1 are kick only; snare enters on the first break. The shaker (the timekeeper) plays 16ths in verse 2, chorus, post-chorus and outro. Default click is quarters; switch to 8ths, or to 16ths to match the shaker."
-    }
+    { id: "song-fpcypo", title: "Snowman", artist: "Sia", bpm: 70, sig: "6/8", div: "8ths",
+      note: "BPM is the dotted quarter (70 = 210 eighths/min). Verse and pre-chorus: hat on every 8th. Chorus: ride on 1 and 4, no hat. Intro is 4 bars of kit out." },
+    { id: "song-dknwhy", title: "Don't Know Why", artist: "Norah Jones", bpm: 92, sig: "4/4", div: "quarters",
+      note: "No sheet in the Band folder — this click is an assumption. The part is usually brushes with a swung / shuffle 8th feel (recording sits near 88; you asked for 92). This metronome has no swing. Default click is quarters; switch to 8ths for a straight 8th click." },
+    { id: "song-kwntdc", title: "What You Know", artist: "Two Door Cinema Club", bpm: 139, sig: "4/4", div: "quarters",
+      note: "Chorus and intro groove: closed/pedal hat on the beats, open on the &s. Verse: hat only on the &s. Pre-intro and the first 8 bars of verse 1 are kit out. Bridge: toms only. Default click is quarters; switch to 8ths to hear the &s." },
+    { id: "song-stutik", title: "Somebody That I Used to Know", artist: "Gotye", bpm: 129, sig: "4/4", div: "quarters",
+      note: "From the sheet (♩=129). There is no hi-hat: intro and verse 1 are kick only; snare enters on the first break. The shaker (the timekeeper) plays 16ths in verse 2, chorus, post-chorus and outro. Default click is quarters; switch to 8ths, or to 16ths to match the shaker." },
+    { id: "song-vhdbns", title: "Feel It Still", artist: "Portugal. The Man", bpm: 158, sig: "4/4", div: "quarters",
+      note: "Intro and verse: hat 8ths. Chorus: ride 8ths, no hat. Bridge: kick only. Default click is quarters; switch to 8ths to match the hat." },
+    { id: "song-loebhl", title: "Is This Love", artist: "Whitesnake", bpm: 91, sig: "4/4", div: "8ths",
+      note: "Closed hat 8ths in every groove. Push and stop bars drop the hat but keep the same 8th click." },
+    { id: "song-ruwvcp", title: "Plug In Baby", artist: "Muse", bpm: 136, sig: "4/4", div: "quarters",
+      note: "Open hat and crash sit on the quarters. Switch to 8ths for the pre-chorus builds (snare + floor 8ths). First 4 bars and the last 5 are drums out." },
+    { id: "song-fpcyzj", title: "Under the Bridge", artist: "RHCP", bpm: 81, altBpm: 83, altBar: 33, sig: "4/4", div: "8ths",
+      note: "Hats in 8ths (chorus: accent on the beats, ghost on the &s, open on the last &). Interlude: ride 8ths, no hat. Score also has a slower opening; this preset follows the Rhythm Writer tempo, with 83 from bar 33." },
+    { id: "song-fpcyzz", title: "She Will Be Loved", artist: "Maroon 5", bpm: 101, sig: "4/4", div: "8ths",
+      note: "Verse, post-chorus and breakdown: hat 8ths. Chorus and bridge: ride 8ths, no hat. Last breakdown pass is silent." },
+    { id: "song-tybptc", title: "Every You Every Me", artist: "Placebo", bpm: 133, sig: "4/4", div: "8ths",
+      note: "Verse: closed hat 8ths. Chorus and outro: open hat on the quarters (the 8th click still fits). First 8 bars and a 12-bar stretch in the outro are drums out." }
   ];
 
   const LS_BPM = "band-metronome-bpm-v1";
   const LS_VOL = "band-metronome-vol-v1";
   const LS_COUNT = "band-metronome-countin-v1";
   const LS_AUTO83 = "band-metronome-auto83-v1";
+  const LS_SOUND = "band-metronome-sound-v1";
   const LS_PRESET_REV = "band-metronome-preset-rev";
-  const PRESET_REV = 2;
+  const PRESET_REV = 3;
 
   const $ = (id) => document.getElementById(id);
-  const songsEl = $("songs");
-  const beatNum = $("beatNum");
-  const subBeat = $("subBeat");
-  const barLabel = $("barLabel");
-  const tempoLabel = $("tempoLabel");
-  const pipsEl = $("pips");
-  const noteEl = $("note");
-  const bpmVal = $("bpmVal");
-  const bpmSlider = $("bpmSlider");
-  const volEl = $("vol");
-  const countInBtn = $("countIn");
-  const auto83Btn = $("auto83");
-  const utbEl = $("utb");
+  const PLAY_SVG = '<path d="M7 4.5v15l13-7.5L7 4.5z"/>';
+  const PAUSE_SVG = '<path d="M6 5h4.2v14H6V5zm8 0h4.2v14H14V5z"/>';
 
-  let selected = null;
+  let songIndex = 0;
+  let selected = SONGS[0];
   let playing = false;
   let audio = null;
   let master = null;
-  let timer = null;
+  let raf = 0;
   let nextTime = 0;
   let step = 0;
   let bar = 1;
   let inCountIn = false;
-  let currentBpm = 0; // sounding tempo
-  let baseBpm = 0;    // song start tempo (may be overridden)
-  let division = "8ths";
+  let baseBpm = selected.bpm;
+  let division = selected.div;
   let volume = 0.8;
+  let soundOn = false;
   let countInOn = false;
   let auto83 = true;
-  let forcedAlt = null; // null | 83 | 81  (manual jump)
+  let forcedAlt = null;
+  let wakeLock = null;
+  let queue = [];
 
   function loadOverrides() {
     try { return JSON.parse(localStorage.getItem(LS_BPM) || "{}"); } catch { return {}; }
@@ -298,23 +295,18 @@
     return o[song.id] != null ? o[song.id] : song.bpm;
   }
 
-
   try {
     const prev = parseInt(localStorage.getItem(LS_PRESET_REV), 10) || 0;
     if (prev < PRESET_REV) {
-      // Keep BPM overrides. Drop any stored subdivision so new quarter presets apply.
       localStorage.removeItem("band-metronome-div-v1");
+      localStorage.removeItem("band-metronome-order-v1");
       localStorage.setItem(LS_PRESET_REV, String(PRESET_REV));
     }
-  } catch {}
-
-  try {
     const v = parseInt(localStorage.getItem(LS_VOL), 10);
-    if (!isNaN(v)) { volume = Math.min(1, Math.max(0, v / 100)); volEl.value = String(v); }
+    if (!isNaN(v)) { volume = Math.min(1, Math.max(0, v / 100)); $("vol").value = String(v); }
     countInOn = localStorage.getItem(LS_COUNT) === "1";
-    countInBtn.classList.toggle("on", countInOn);
     if (localStorage.getItem(LS_AUTO83) === "0") auto83 = false;
-    auto83Btn.classList.toggle("on", auto83);
+    soundOn = localStorage.getItem(LS_SOUND) === "1";
   } catch {}
 
   function ensureAudio() {
@@ -330,7 +322,7 @@
   }
 
   function clickSound(time, kind) {
-    if (!audio || !master) return;
+    if (!soundOn || !audio || !master) return;
     const freq = kind === "strong" ? 1640 : kind === "accent" ? 1320 : kind === "beat" ? 1100 : 820;
     const amp  = kind === "strong" ? 1.00 : kind === "accent" ? 0.70 : kind === "beat" ? 0.48 : 0.20;
     const dur  = kind === "soft" ? 0.035 : 0.05;
@@ -350,11 +342,11 @@
     osc.stop(time + dur + 0.01);
   }
 
-  function isCompound(song) { return song && song.sig === "6/8"; }
+  function isCompound(s) { return s && s.sig === "6/8"; }
 
-  function stepsPerBar(song, div) {
-    if (isCompound(song)) {
-      if (div === "quarters") return 2;  // dotted quarters
+  function stepsPerBar(s, div) {
+    if (isCompound(s)) {
+      if (div === "quarters") return 2;
       if (div === "16ths") return 12;
       return 6;
     }
@@ -363,13 +355,13 @@
     return 8;
   }
 
-  function pipsCount(song, div) {
-    if (isCompound(song)) return div === "quarters" ? 2 : 6;
+  function pipsCount(s, div) {
+    if (isCompound(s)) return div === "quarters" ? 2 : 6;
     return 4;
   }
 
-  function stepInterval(song, bpm, div) {
-    if (isCompound(song)) {
+  function stepInterval(s, bpm, div) {
+    if (isCompound(s)) {
       const dotted = 60 / bpm;
       if (div === "quarters") return dotted;
       if (div === "16ths") return dotted / 6;
@@ -381,309 +373,319 @@
     return q / 2;
   }
 
-  function classify(song, div, i, total) {
-    // returns { kind, beat, sub }
-    if (isCompound(song)) {
-      if (div === "quarters") {
-        return { kind: i === 0 ? "strong" : "accent", beat: i + 1, sub: "" };
-      }
+  function classify(s, div, i, total) {
+    if (isCompound(s)) {
+      if (div === "quarters") return { kind: i === 0 ? "strong" : "beat", beat: i + 1, sub: "" };
       if (div === "16ths") {
-        const eighth = Math.floor(i / 2); // 0..5
-        const beat = eighth + 1;
-        const sub = i % 2 ? "e" : "";
-        let kind = "soft";
-        if (i % 2 === 0) {
-          kind = eighth === 0 ? "strong" : eighth === 3 ? "accent" : "soft";
-        }
-        return { kind, beat, sub };
+        const eighth = Math.floor(i / 2);
+        return { kind: i % 2 === 0 ? (eighth === 0 ? "strong" : "beat") : "soft", beat: eighth + 1, sub: i % 2 ? "e" : "" };
       }
-      // 8ths: 6 clicks, strong on 1, lighter accent on 4, 2 3 5 6 soft
-      const beat = i + 1;
-      const kind = i === 0 ? "strong" : i === 3 ? "accent" : "soft";
-      return { kind, beat, sub: "" };
+      return { kind: i === 0 ? "strong" : "beat", beat: i + 1, sub: "" };
     }
-    // 4/4
     const perBeat = total / 4;
     const beat = Math.floor(i / perBeat) + 1;
     const r = i % perBeat;
     let sub = "";
     if (div === "8ths") sub = r === 1 ? "&" : "";
     if (div === "16ths") sub = r === 1 ? "e" : r === 2 ? "&" : r === 3 ? "a" : "";
-    let kind = "soft";
-    if (r === 0) kind = beat === 1 ? "strong" : "beat";
+    const kind = r === 0 ? (beat === 1 ? "strong" : "beat") : "soft";
     return { kind, beat, sub };
   }
 
-  function soundingBpm(song) {
-    if (!song) return baseBpm;
-    if (song.altBpm && forcedAlt === "alt") return song.altBpm;
-    if (song.altBpm && forcedAlt === "start") return baseBpm;
-    if (song.altBpm && auto83 && !inCountIn && bar >= (song.altBar || 33)) return song.altBpm;
+  function soundingBpm() {
+    if (!selected) return baseBpm;
+    if (selected.altBpm && forcedAlt === "alt") return selected.altBpm;
+    if (selected.altBpm && forcedAlt === "start") return baseBpm;
+    if (selected.altBpm && auto83 && !inCountIn && bar >= (selected.altBar || 33)) return selected.altBpm;
     return baseBpm;
   }
 
-  function renderPips(song) {
-    const n = song ? pipsCount(song, division) : 4;
-    pipsEl.innerHTML = "";
+  function renderPips() {
+    const n = pipsCount(selected, division);
+    const el = $("pips");
+    el.innerHTML = "";
     for (let i = 0; i < n; i++) {
       const d = document.createElement("div");
-      d.className = "pip" + ((isCompound(song) ? i === 0 || i === (n === 2 ? 1 : 3) : i === 0) ? " accent" : "");
-      pipsEl.appendChild(d);
+      d.className = "pip" + (i === 0 ? " one" : "");
+      el.appendChild(d);
     }
   }
 
-  function lightPips(beat) {
-    const idx = beat - 1;
-    const pips = pipsEl.children;
-    for (let i = 0; i < pips.length; i++) pips[i].classList.toggle("on", i === idx);
-  }
-
-  function showHit(info, barNow, counting) {
-    beatNum.textContent = String(info.beat);
-    beatNum.className = "beat-num " + (info.kind === "strong" ? "flash-strong" : info.kind === "soft" ? "flash-soft" : "flash-mid");
-    subBeat.textContent = info.sub;
-    barLabel.textContent = counting ? "count-in" : "bar " + barNow;
-    const bpm = soundingBpm(selected);
-    tempoLabel.textContent = selected && isCompound(selected)
-      ? bpm + " dotted quarter"
-      : bpm + " BPM";
-    lightPips(info.beat);
-  }
-
-  function idleDisplay() {
-    beatNum.textContent = "–";
-    beatNum.className = "beat-num";
-    subBeat.textContent = "";
-    barLabel.textContent = "bar —";
-    tempoLabel.textContent = selected
-      ? (isCompound(selected) ? baseBpm + " dotted quarter" : baseBpm + " BPM")
-      : "";
-    const pips = pipsEl.children;
+  function showIdle() {
+    $("beatNum").textContent = "1";
+    $("beatNum").className = "beat idle";
+    $("subBeat").textContent = "";
+    $("barLabel").textContent = "";
+    $("stage").classList.remove("flash");
+    const pips = $("pips").children;
     for (let i = 0; i < pips.length; i++) pips[i].classList.remove("on");
   }
 
-  function paintSongs() {
-    songsEl.innerHTML = "";
-    for (const s of SONGS) {
-      const b = document.createElement("button");
-      b.className = "song" + (selected && selected.id === s.id ? " on" : "");
-      b.type = "button";
-      const left = document.createElement("div");
-      const t = document.createElement("div"); t.className = "t"; t.textContent = s.title;
-      const a = document.createElement("div"); a.className = "a"; a.textContent = s.artist + " · " + s.sig;
-      left.append(t, a);
-      const bpm = document.createElement("div"); bpm.className = "bpm";
-      bpm.textContent = String(presetBpm(s)) + (s.altBpm ? "→" + s.altBpm : "");
-      const tag = document.createElement("div"); tag.className = "tag";
-      tag.textContent = selected && selected.id === s.id && playing ? "PLAY" : s.div === "quarters" ? "♩" : "♩‿";
-      b.append(left, bpm, tag);
-      b.addEventListener("click", () => onSongTap(s));
-      songsEl.appendChild(b);
-    }
+  function showHit(info, barNow, counting) {
+    $("beatNum").textContent = String(info.beat);
+    $("beatNum").className = "beat" + (info.kind === "strong" ? " strong" : "");
+    $("subBeat").textContent = info.sub || "";
+    $("barLabel").textContent = counting ? "count-in" : "bar " + barNow;
+    $("stage").classList.toggle("flash", info.kind === "strong");
+    const pips = $("pips").children;
+    const idx = info.beat - 1;
+    for (let i = 0; i < pips.length; i++) pips[i].classList.toggle("on", i === idx);
+    updateMeta();
   }
 
-  function updateControls() {
-    const s = selected;
-    bpmVal.textContent = s ? String(baseBpm) : "—";
-    bpmSlider.disabled = !s;
-    if (s) {
-      bpmSlider.min = isCompound(s) ? 40 : 40;
-      bpmSlider.max = isCompound(s) ? 160 : 220;
-      bpmSlider.value = String(baseBpm);
-    }
-    document.querySelectorAll("#subs .btn").forEach((b) => {
-      b.classList.toggle("on", b.dataset.div === division);
-    });
-    utbEl.classList.toggle("show", !!(s && s.altBpm));
-    noteEl.innerHTML = s ? "<b>" + s.title + ".</b> " + escapeHtml(s.note) : "Tap a song to start the click.";
-    if (s && !playing) {
-      tempoLabel.textContent = isCompound(s) ? baseBpm + " dotted quarter" : baseBpm + " BPM";
-    }
-    paintSongs();
+  function tempoLabel() {
+    const bpm = playing ? soundingBpm() : baseBpm;
+    return isCompound(selected) ? bpm + " BPM · " + selected.sig : bpm + " BPM · " + selected.sig;
+  }
+
+  function updateMeta() {
+    $("title").textContent = selected.title;
+    $("meta").textContent = tempoLabel();
+  }
+
+  function updateSettings() {
+    $("bpmVal").textContent = String(baseBpm);
+    $("bpmSlider").min = isCompound(selected) ? 40 : 40;
+    $("bpmSlider").max = isCompound(selected) ? 160 : 220;
+    $("bpmSlider").value = String(baseBpm);
+    document.querySelectorAll("#subs .btn").forEach((b) => b.classList.toggle("on", b.dataset.div === division));
+    $("soundBtn").textContent = soundOn ? "Click on" : "Click off";
+    $("soundBtn").classList.toggle("on", soundOn);
+    $("countIn").textContent = countInOn ? "Count-in on" : "Count-in off";
+    $("countIn").classList.toggle("on", countInOn);
+    $("auto83").classList.toggle("on", auto83);
+    $("utb").classList.toggle("show", !!selected.altBpm);
+    $("note").innerHTML = "<b>" + selected.title + ".</b> " + escapeHtml(selected.note);
   }
 
   function escapeHtml(str) {
     return str.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
   }
 
-  function selectSong(s, start) {
-    selected = s;
-    baseBpm = presetBpm(s);
-    division = s.div;
-    forcedAlt = null;
-    renderPips(s);
-    updateControls();
-    if (start) startClick();
+  function updatePlayButton() {
+    const btn = $("play");
+    const icon = $("playIcon");
+    btn.classList.toggle("playing", playing);
+    btn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    icon.innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
   }
 
-  function onSongTap(s) {
-    if (playing && selected && selected.id === s.id) {
-      stopClick();
-      return;
+  function showSong() {
+    selected = SONGS[songIndex];
+    baseBpm = presetBpm(selected);
+    division = selected.div;
+    forcedAlt = null;
+    step = 0;
+    bar = 1;
+    inCountIn = false;
+    queue = [];
+    updateMeta();
+    renderPips();
+    showIdle();
+    updateSettings();
+    updatePlayButton();
+  }
+
+  function scheduleAhead() {
+    if (!playing || !audio) return;
+    const horizon = audio.currentTime + 0.4;
+    while (nextTime < horizon) {
+      const total = stepsPerBar(selected, division);
+      const info = classify(selected, division, step, total);
+      const ev = { time: nextTime, info: info, bar: bar, counting: inCountIn };
+      queue.push(ev);
+      clickSound(nextTime, info.kind);
+      nextTime += stepInterval(selected, soundingBpm(), division);
+      step += 1;
+      if (step >= total) {
+        step = 0;
+        if (inCountIn) { inCountIn = false; bar = 1; }
+        else bar += 1;
+      }
     }
-    selectSong(s, true);
+  }
+
+  function tick() {
+    if (!playing) return;
+    const now = audio.currentTime;
+    scheduleAhead();
+    let latest = null;
+    while (queue.length && queue[0].time <= now) latest = queue.shift();
+    if (latest) showHit(latest.info, latest.bar, latest.counting);
+    raf = requestAnimationFrame(tick);
+  }
+
+  async function requestWake() {
+    try {
+      if (!("wakeLock" in navigator)) return;
+      if (wakeLock) { try { await wakeLock.release(); } catch (e) {} }
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+  }
+  async function releaseWake() {
+    try { if (wakeLock) await wakeLock.release(); } catch (e) {}
+    wakeLock = null;
   }
 
   function startClick() {
-    if (!selected) return;
     ensureAudio();
-    stopTimerOnly();
     playing = true;
     inCountIn = !!countInOn;
     bar = 1;
     step = 0;
     forcedAlt = null;
-    currentBpm = soundingBpm(selected);
+    queue = [];
     nextTime = audio.currentTime + 0.06;
-    paintSongs();
-    timer = setInterval(scheduler, 25);
-    scheduler();
-  }
-
-  function stopTimerOnly() {
-    if (timer) { clearInterval(timer); timer = null; }
+    updatePlayButton();
+    requestWake();
+    raf = requestAnimationFrame(tick);
   }
 
   function stopClick() {
-    stopTimerOnly();
     playing = false;
     inCountIn = false;
-    step = 0;
-    bar = 1;
-    idleDisplay();
-    paintSongs();
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    queue = [];
+    showIdle();
+    updateMeta();
+    updatePlayButton();
+    releaseWake();
   }
 
-  function scheduler() {
-    if (!audio || !playing || !selected) return;
-    const horizon = audio.currentTime + 0.12;
-    while (nextTime < horizon) {
-      const total = stepsPerBar(selected, division);
-      const info = classify(selected, division, step, total);
-      const t = nextTime;
-      const thisBar = bar;
-      const thisInfo = info;
-      const counting = inCountIn;
-      clickSound(t, info.kind);
-      const delay = Math.max(0, (t - audio.currentTime) * 1000);
-      setTimeout(() => {
-        if (!playing) return;
-        showHit(thisInfo, thisBar, counting);
-      }, delay);
+  function togglePlay() {
+    if (playing) stopClick();
+    else startClick();
+  }
 
-      // advance
-      const bpmNow = soundingBpm(selected);
-      currentBpm = bpmNow;
-      nextTime += stepInterval(selected, bpmNow, division);
-      step += 1;
-      if (step >= total) {
-        step = 0;
-        if (inCountIn) {
-          inCountIn = false;
-          bar = 1;
-        } else {
-          bar += 1;
-        }
-        // pick up a mid-song division change at the bar line
-      }
-    }
+  function goTo(i) {
+    const n = SONGS.length;
+    songIndex = (i + n) % n;
+    const wasPlaying = playing;
+    if (wasPlaying) stopClick();
+    showSong();
   }
 
   function applyBaseBpm(v, persist) {
-    if (!selected) return;
     const min = 40, max = isCompound(selected) ? 160 : 220;
     baseBpm = Math.min(max, Math.max(min, Math.round(v)));
     if (persist) {
       if (baseBpm === selected.bpm) saveOverride(selected.id, null);
       else saveOverride(selected.id, baseBpm);
     }
-    updateControls();
+    updateSettings();
+    updateMeta();
   }
+
+  $("play").addEventListener("click", togglePlay);
+  $("prev").addEventListener("click", () => goTo(songIndex - 1));
+  $("next").addEventListener("click", () => goTo(songIndex + 1));
 
   $("bpmUp").addEventListener("click", () => applyBaseBpm(baseBpm + 1, true));
   $("bpmDown").addEventListener("click", () => applyBaseBpm(baseBpm - 1, true));
-  bpmSlider.addEventListener("input", (e) => applyBaseBpm(parseInt(e.target.value, 10), false));
-  bpmSlider.addEventListener("change", (e) => applyBaseBpm(parseInt(e.target.value, 10), true));
+  $("bpmSlider").addEventListener("input", (e) => applyBaseBpm(parseInt(e.target.value, 10), false));
+  $("bpmSlider").addEventListener("change", (e) => applyBaseBpm(parseInt(e.target.value, 10), true));
   $("bpmReset").addEventListener("click", () => {
-    if (!selected) return;
-    saveOverride(selected.id, null);
     forcedAlt = null;
+    saveOverride(selected.id, null);
     applyBaseBpm(selected.bpm, false);
   });
 
   document.querySelectorAll("#subs .btn").forEach((b) => {
     b.addEventListener("click", () => {
       division = b.dataset.div;
-      step = 0; // stay on this bar, restart its grid
-      renderPips(selected);
-      updateControls();
+      step = 0;
+      renderPips();
+      updateSettings();
+      if (!playing) showIdle();
     });
   });
 
-  volEl.addEventListener("input", (e) => {
+  $("vol").addEventListener("input", (e) => {
     volume = parseInt(e.target.value, 10) / 100;
     if (master) master.gain.value = volume;
     try { localStorage.setItem(LS_VOL, e.target.value); } catch {}
   });
 
-  countInBtn.addEventListener("click", () => {
+  $("soundBtn").addEventListener("click", () => {
+    soundOn = !soundOn;
+    updateSettings();
+    try { localStorage.setItem(LS_SOUND, soundOn ? "1" : "0"); } catch {}
+  });
+
+  $("countIn").addEventListener("click", () => {
     countInOn = !countInOn;
-    countInBtn.classList.toggle("on", countInOn);
+    updateSettings();
     try { localStorage.setItem(LS_COUNT, countInOn ? "1" : "0"); } catch {}
   });
 
-  auto83Btn.addEventListener("click", () => {
+  $("auto83").addEventListener("click", () => {
     auto83 = !auto83;
-    auto83Btn.classList.toggle("on", auto83);
     if (auto83) forcedAlt = null;
+    updateSettings();
     try { localStorage.setItem(LS_AUTO83, auto83 ? "1" : "0"); } catch {}
   });
   $("jump83").addEventListener("click", () => {
-    if (!selected || !selected.altBpm) return;
-    forcedAlt = "alt";
-    auto83 = false;
-    auto83Btn.classList.remove("on");
+    if (!selected.altBpm) return;
+    forcedAlt = "alt"; auto83 = false;
     try { localStorage.setItem(LS_AUTO83, "0"); } catch {}
-    if (playing) currentBpm = soundingBpm(selected);
-    updateControls();
-    tempoLabel.textContent = selected.altBpm + " BPM";
+    updateSettings(); updateMeta();
   });
   $("jump81").addEventListener("click", () => {
-    if (!selected) return;
-    forcedAlt = "start";
-    auto83 = false;
-    auto83Btn.classList.remove("on");
+    forcedAlt = "start"; auto83 = false;
     try { localStorage.setItem(LS_AUTO83, "0"); } catch {}
-    if (playing) currentBpm = soundingBpm(selected);
-    updateControls();
-    tempoLabel.textContent = baseBpm + " BPM";
+    updateSettings(); updateMeta();
   });
 
-  $("stop").addEventListener("click", stopClick);
+  function openSettings() { $("overlay").classList.add("show"); updateSettings(); }
+  function closeSettings() { $("overlay").classList.remove("show"); }
+  $("gear").addEventListener("click", openSettings);
+  $("close").addEventListener("click", closeSettings);
+  $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closeSettings(); });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && playing) requestWake();
+  });
 
   document.addEventListener("keydown", (e) => {
-    if (e.code !== "Space" && e.key !== " ") return;
-    const tag = (e.target && e.target.tagName) || "";
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
-    e.preventDefault();
-    if (playing) stopClick();
-    else if (selected) startClick();
+    if (e.code === "Space" || e.key === " ") {
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      e.preventDefault();
+      if ($("overlay").classList.contains("show")) return;
+      togglePlay();
+    } else if (e.key === "ArrowRight") goTo(songIndex + 1);
+    else if (e.key === "ArrowLeft") goTo(songIndex - 1);
+    else if (e.key === "Escape") closeSettings();
   });
 
-  // Initial paint
-  renderPips(null);
-  updateControls();
-})();
-</script>
+  let touchX = 0, touchY = 0, touching = false;
+  document.addEventListener("touchstart", (e) => {
+    if ($("overlay").classList.contains("show")) return;
+    touching = true;
+    touchX = e.changedTouches[0].clientX;
+    touchY = e.changedTouches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (!touching) return;
+    touching = false;
+    if ($("overlay").classList.contains("show")) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) goTo(songIndex + 1);
+      else goTo(songIndex - 1);
+    }
+  }, { passive: true });
 
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js").catch(function (err) {
-      console.warn("SW registration failed", err);
+  showSong();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
     });
-  });
-}
+  }
+})();
 </script>
 </body>
 </html>
